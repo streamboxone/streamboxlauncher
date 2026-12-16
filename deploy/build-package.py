@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Build the launcher and StreamBox Updates, check their signature, and zip them with the installer for new boxes.
+"""Build the launcher, StreamBox Updates, StreamBox TV and StreamBox Support, check their signature, and zip them with
+the installer for new boxes.
 
 Usage: python deploy/build-package.py
 
 The zip lands in work/deploy/, which git ignores: this repo holds no built APKs. It needs the release key in
 ~/.streambox/, and stops if an APK comes out signed with anything else, because updates only install over the same key.
+StreamBox TV and StreamBox Support are built from their own repositories, beside this one (Streambox-TV and
+Streambox-Support), at whatever is checked out there.
 """
 import datetime
 import glob
@@ -20,9 +23,14 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PROPS = pathlib.Path.home() / ".streambox" / "signing.properties"
 SDK = pathlib.Path(os.environ.get("ANDROID_HOME") or pathlib.Path(os.environ["LOCALAPPDATA"]) / "Android" / "Sdk")
 JAVA = pathlib.Path(os.environ.get("JAVA_HOME") or r"C:\Program Files\Android\Android Studio\jbr")
+# The other StreamBox apps live in their own repositories, next to this one.
+TV_APP = ROOT.parent / "Streambox-TV"
+SUPPORT_APP = ROOT.parent / "Streambox-Support" / "android"
 APKS = {
     "launcher.apk": ROOT / "launcher/app/build/outputs/apk/release/app-release.apk",
     "updates.apk": ROOT / "addons/streambox-updates/app/build/outputs/apk/release/app-release.apk",
+    "streambox-tv.apk": TV_APP / "app/build/outputs/apk/release/app-release.apk",
+    "support.apk": SUPPORT_APP / "app/build/outputs/apk/release/app-release.apk",
 }
 # Kept outside the repo, like the key: this repo holds no binaries, and this one is someone's settings.
 EDGE_SETTINGS = pathlib.Path(r"D:\installs\chromecast\edge-settings.bak")
@@ -51,6 +59,10 @@ def main():
     gradle = [str(ROOT / "launcher/gradlew.bat"), "--no-daemon", "testReleaseUnitTest", "lintRelease", "assembleRelease"]
     subprocess.run(gradle, cwd=ROOT / "launcher", env=env, check=True)
     subprocess.run(gradle + ["-p", str(ROOT / "addons/streambox-updates")], cwd=ROOT / "launcher", env=env, check=True)
+    for project in (TV_APP, SUPPORT_APP):
+        if not (project / "gradlew.bat").is_file():
+            sys.exit("no project at %s" % project)
+        subprocess.run([str(project / "gradlew.bat"), "--no-daemon", "assembleRelease"], cwd=project, env=env, check=True)
 
     want = fingerprint_of_key()
     for name, apk in APKS.items():

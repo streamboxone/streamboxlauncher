@@ -1,4 +1,5 @@
-# Sets up a new box from a PC: the StreamBox launcher, StreamBox Updates, Home and the remote-button helper.
+# Sets up a new box from a PC: the StreamBox launcher, StreamBox Updates, StreamBox TV, StreamBox Support, Home, the
+# launcher's two remote-button helpers and Support's remote control.
 # It is safe to run again. It stops, and says why, rather than risk the box's Wi-Fi or Home screen.
 #
 #   install.bat <box ip[:port]>                 install and set up
@@ -19,6 +20,8 @@ $ErrorActionPreference = 'Continue'
 
 $launcher = 'com.gathin.tvhome'
 $updates = 'ca.techshop.streamboxupdates'
+$tvApp = 'com.orbit.tv'
+$support = 'com.streambox.support'
 $wizard = 'com.google.android.tungsten.setupwraith'
 $knownStock = @('com.google.android.tvlauncher', 'com.google.android.apps.tv.launcherx', 'com.google.android.leanbacklauncher')
 # The Chromecast with Google TV reports just 'Chromecast'.
@@ -116,6 +119,17 @@ foreach ($app in @(@('StreamBox launcher', 'launcher.apk'), @('StreamBox Updates
     }
     if ($result -notmatch 'Success') { Stop-Here "$($app[0]) did not install: $result" }
     Write-Host "$($app[0]): installed"
+}
+# The other StreamBox apps. A failure here is reported and the setup carries on: Home doesn't depend on them.
+foreach ($app in @(@('StreamBox TV', 'streambox-tv.apk', $tvApp), @('StreamBox Support', 'support.apk', $support))) {
+    $apk = Join-Path $here "apps\$($app[1])"
+    if (-not (Test-Path $apk)) { Write-Host "WARNING: apps\$($app[1]) is not in this package, so $($app[0]) was not installed." -ForegroundColor Yellow; continue }
+    $result = Adb install -r $apk
+    if ($result -match 'INSTALL_FAILED_UPDATE_INCOMPATIBLE') {
+        Write-Host "WARNING: $($app[0]) is already on this box, signed with another key, so it was not updated. Uninstall it ($($app[2])) and run this again." -ForegroundColor Yellow
+    } elseif ($result -notmatch 'Success') {
+        Write-Host "WARNING: $($app[0]) did not install: $result" -ForegroundColor Yellow
+    } else { Write-Host "$($app[0]): installed" }
 }
 # The TV's own page for this opens on the wrong app, so it is set here.
 [void](Box appops set $updates REQUEST_INSTALL_PACKAGES allow)
@@ -215,27 +229,37 @@ if (-not $owner.StartsWith("$launcher/")) {
 }
 Write-Host "Home is $owner" -ForegroundColor Green
 
-Step 'Turning on the remote-button helper'
+Step 'Turning on the accessibility services'
+# Accessibility shows them as "Home" (remote buttons), "Home button" (the Home key, and Restart... in the hold
+# menu) and StreamBox Support's remote control (idle until a support session starts). Set over adb, Android 13's
+# "restricted setting" block on sideloaded apps doesn't apply.
 [void](Box cmd appops set $launcher AUTO_START allow)
 [void](Box cmd appops set $launcher APP_AUTO_START allow)
 [void](Box appops write-settings)
-$service = "$launcher/.InputKeyService"
-$services = Box settings get secure enabled_accessibility_services
-if ($services -eq 'null' -or -not $services) {
-    $services = $service
-} elseif ($services -notmatch 'InputKeyService') {
-    $services = "${services}:$service"     # other apps' services, such as RustDesk's, stay on
-} else {
-    # Already listed: Android binds it again only when the list changes.
+$wanted = [ordered]@{
+    "$launcher/$launcher.InputKeyService" = 'Home (remote buttons)'
+    "$launcher/$launcher.HomeKeyService" = 'Home button'
+}
+if (Listed $support @()) { $wanted["$support/$support.RemoteControlService"] = 'StreamBox Support remote control' }
+else { Write-Host 'StreamBox Support is not on this box, so its remote control was not turned on.' -ForegroundColor Yellow }
+$current = Box settings get secure enabled_accessibility_services
+# Other apps' services, such as RustDesk's, stay on. Short forms (pkg/.Service) count as the same service.
+$full = { param($c) if ($c -match '^([^/]+)/\.(.+)$') { "$($Matches[1])/$($Matches[1]).$($Matches[2])" } else { $c } }
+$listedNow = @(if ($current -and $current -ne 'null') { $current -split ':' | Where-Object { $_ } | ForEach-Object { & $full $_ } })
+$kept = @($listedNow | Where-Object { $wanted.Keys -notcontains $_ })
+if (@($wanted.Keys | Where-Object { $listedNow -notcontains $_ }).Count -eq 0) {
+    # All already listed: Android binds them again only when the list changes.
     [void](Box settings delete secure enabled_accessibility_services)
     [void](Box settings put secure accessibility_enabled 0)
     Start-Sleep -Seconds 1
 }
-[void](Box settings put secure enabled_accessibility_services $services)
+[void](Box settings put secure enabled_accessibility_services (@($kept) + @($wanted.Keys) -join ':'))
 [void](Box settings put secure accessibility_enabled 1)
-if ((Box settings get secure enabled_accessibility_services) -notmatch 'InputKeyService') {
-    Write-Host 'WARNING: the helper did not turn on. Remote buttons will not work until it does.' -ForegroundColor Yellow
-} else { Write-Host 'Helper on' }
+$now = Box settings get secure enabled_accessibility_services
+foreach ($name in $wanted.Keys) {
+    if ($now -split ':' -contains $name) { Write-Host "$($wanted[$name]): on" }
+    else { Write-Host "WARNING: $($wanted[$name]) did not turn on. Turn it on in Settings > Accessibility." -ForegroundColor Yellow }
+}
 
 if ($Debloat) {
     Step 'Removing and turning off the listed apps'
@@ -261,6 +285,6 @@ if ($Debloat) {
 Write-Host ''
 Write-Host 'Done. Now, on the TV:' -ForegroundColor Green
 Write-Host '  1. Restore your layout: hold OK on Settings, Launcher settings, Backup and restore.'
-Write-Host '  2. Check that a real press of each remapped button works, and that Update opens.'
+Write-Host '  2. Check that a real press of Home and each remapped button works, and that Update opens.'
 Write-Host '  3. Turn off Wireless debugging and USB debugging, forget this PC, and restart the box.'
 Write-Host '  4. Then run: install.bat <box ip> -CheckClosed'
