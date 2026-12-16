@@ -28,6 +28,26 @@ Voltra TV | com.amhkor.voltratv | 9 | 2.0 | 1 | https://streambox.online/apks/vo
   its base APK, and **sha256** covers the whole file. A bundle with OBB data files is refused, and so is an older
   encrypted APKM. Updaters before 1.4 take only single APKs.
 
+## The screen
+
+The list shows **Updates**: apps on this box with a newer version in the file. When there are none, it says all
+installed apps are up to date. Apps in the file that aren't on the box sit behind a **New apps** pill at the bottom;
+it switches the list to them, and **Back to updates** (or Back) returns. Updaters before 1.6 list new apps under the
+updates instead.
+
+## Describing new apps
+
+A line that starts with `#about` gives an app a description, shown under its name in New apps:
+
+```
+# #about | package | description
+#about | com.orbit.tv | Live TV, movies and series from your TV provider.
+```
+
+It is a separate line, not a field on the app's line, on purpose: updaters before 1.6 read any line starting with `#`
+as a comment and skip it, so they keep working and can still update themselves. A field added to the app's line would
+make them drop that line as unreadable, and with it their own update.
+
 ## Removing old apps
 
 A line that starts with `remove` names an app that no longer works:
@@ -47,7 +67,10 @@ could not be read until they update.
 ```bash
 python make-line.py clipbox.apk
 python make-line.py sesame.xapk
+python make-line.py streambox-tv.apk --about "Live TV, movies and series from your TV provider."
 ```
+
+With `--about` it prints the `#about` line as well.
 
 ## Prompts
 

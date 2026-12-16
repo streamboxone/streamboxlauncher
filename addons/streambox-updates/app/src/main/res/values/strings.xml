@@ -7,7 +7,7 @@
     <string name="storage">%1$s free of %2$s</string>
     <string name="checking">Checking for updates…</string>
     <string name="load_failed">Could not load %1$s</string>
-    <string name="all_current">Everything is up to date.</string>
+    <string name="all_current">All installed apps are up to date.</string>
     <string name="section_updates">Updates</string>
     <string name="section_new">New apps</string>
     <string name="update_all">Update all</string>
@@ -51,6 +51,8 @@
     <string name="switch_done">StreamBox Launcher is now Home.</string>
     <string name="switch_done_kept">StreamBox Launcher is now Home. %1$s was not uninstalled.</string>
     <string name="remove_back">Back to updates</string>
+    <string name="new_help">Select an app to install it. Android asks you to confirm.</string>
+    <string name="new_detail">%1$s  ·  %2$s</string>
     <string name="section_remove">Old apps</string>
     <string name="remove_help">These apps no longer work. Select one to uninstall it, then confirm when Android asks.</string>
     <string name="remove_detail">%1$s  ·  %2$s</string>
@@ -60,6 +62,10 @@
     <plurals name="remove_apps">
         <item quantity="one">Remove %1$d old app</item>
         <item quantity="other">Remove %1$d old apps</item>
+    </plurals>
+    <plurals name="new_apps">
+        <item quantity="one">%1$d new app</item>
+        <item quantity="other">%1$d new apps</item>
     </plurals>
     <plurals name="up_to_date">
         <item quantity="one">%1$d app up to date</item>

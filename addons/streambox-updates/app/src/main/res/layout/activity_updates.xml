@@ -123,6 +123,8 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <!-- The gap between the two sits on the first, so whichever shows alone lines up with the list. -->
+            <TextView android:id="@+id/newMode" style="@style/Pill" android:layout_marginStart="0dp" android:layout_marginEnd="10dp" android:visibility="gone" />
             <TextView android:id="@+id/removeMode" style="@style/Pill" android:layout_marginStart="0dp" android:visibility="gone" />
             <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
             <TextView android:id="@+id/close" style="@style/Pill" android:text="@string/close" />

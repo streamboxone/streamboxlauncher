@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Print the line for updates.txt that describes an APK, so nothing is typed by hand.
 
-Usage: make-line.py <app.apk | app.xapk | app.apkm | app.apks> [address] [--uninstall-first]
+Usage: make-line.py <app.apk | app.xapk | app.apkm | app.apks> [address] [--uninstall-first] [--about "text"]
 
   A split bundle (XAPK, APKM or APKS) is read from its base APK; the sha256 is of the whole file.
 
   address            where the file will be on the web; default apks/<file name>, beside updates.txt
   --uninstall-first  sets the flag to 1, for an APK signed differently from the installed app
+  --about "text"     also prints an #about line: what the app is for, shown under it in New apps (updater 1.6 and
+                     newer; older ones read it as a comment)
 
 Needs aapt from the Android SDK's build-tools: set ANDROID_HOME or AAPT if it isn't found.
 """
@@ -57,6 +59,13 @@ def badging(apk):
 
 
 def main(args):
+    about = None
+    if "--about" in args:
+        i = args.index("--about")
+        if i + 1 >= len(args) or not args[i + 1].strip():
+            sys.exit("--about needs the description after it, in quotes")
+        about = " ".join(args[i + 1].split())
+        del args[i:i + 2]
     flag = "1" if "--uninstall-first" in args else "0"
     args = [a for a in args if a != "--uninstall-first"]
     if not 1 <= len(args) <= 2:
@@ -77,6 +86,8 @@ def main(args):
     address = args[1] if len(args) == 2 else "apks/" + os.path.basename(apk)
     name = (label.group(1) if label else package.group(1)).replace("|", " ")
     print(" | ".join([name, package.group(1), package.group(2), package.group(3), flag, address, digest]))
+    if about:
+        print("#about | %s | %s" % (package.group(1), about))
 
 
 if __name__ == "__main__":

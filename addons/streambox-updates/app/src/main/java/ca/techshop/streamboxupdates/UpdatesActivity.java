@@ -45,7 +45,9 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Enumeration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -123,6 +125,8 @@ public final class UpdatesActivity extends Activity {
         findViewById(R.id.close).setOnClickListener(v -> onBackPressed());
         removeToggle = findViewById(R.id.removeMode);
         removeToggle.setOnClickListener(v -> toggleRemoveMode());
+        newToggle = findViewById(R.id.newMode);
+        newToggle.setOnClickListener(v -> toggleNewMode());
         findViewById(R.id.storage).setOnClickListener(v -> openStorage());
         findViewById(R.id.close).requestFocus();
         IntentFilter filter = new IntentFilter(ACTION_DONE);
@@ -155,6 +159,10 @@ public final class UpdatesActivity extends Activity {
     public void onBackPressed() {
         if (removeMode && working == null && removingApp == null) {
             toggleRemoveMode();
+            return;
+        }
+        if (newMode && working == null) {
+            toggleNewMode();
             return;
         }
         if (working == null) {
@@ -227,6 +235,8 @@ public final class UpdatesActivity extends Activity {
         items.clear();
         for (Catalog.Entry entry : catalog.entries) items.add(new Item(entry));
         badLines = catalog.badLines;
+        abouts.clear();
+        for (Catalog.Entry entry : catalog.entries) abouts.put(entry.pkg, catalog.about(entry));
         removals.clear();
         removals.addAll(catalog.removals);
         rebuild();
@@ -442,6 +452,28 @@ public final class UpdatesActivity extends Activity {
     }
 
     private int badLines;
+    /** Each app's description from the file, by package; "" for none. */
+    private final Map<String, String> abouts = new HashMap<>();
+
+    // Apps the file offers that aren't on this box. A pill flips the list to them, like the old apps below, so the
+    // main list is just what is installed.
+
+    private TextView newToggle;
+    private boolean newMode;
+
+    private void toggleNewMode() {
+        if (working != null || removingApp != null) return;
+        newMode = !newMode;
+        removeMode = false;
+        rebuild();
+    }
+
+    /** Shown while there is something new, or to get back from the new apps. Hidden in the old apps list. */
+    private void showNewToggle(int fresh) {
+        newToggle.setVisibility(!removeMode && (fresh > 0 || newMode) ? View.VISIBLE : View.GONE);
+        newToggle.setText(newMode ? getString(R.string.remove_back)
+                : getResources().getQuantityString(R.plurals.new_apps, fresh, fresh));
+    }
 
     // Apps the file lists as no longer working. A pill flips the list to those still on this box; each one is
     // uninstalled with Android's own prompt, one at a time.
@@ -460,12 +492,13 @@ public final class UpdatesActivity extends Activity {
     private void toggleRemoveMode() {
         if (working != null || removingApp != null) return;
         removeMode = !removeMode;
+        newMode = false;
         rebuild();
     }
 
     /** Shown while there is something to remove, or to get back from the removal list. */
     private void showRemoveToggle(int here) {
-        removeToggle.setVisibility(here > 0 || removeMode ? View.VISIBLE : View.GONE);
+        removeToggle.setVisibility(!newMode && (here > 0 || removeMode) ? View.VISIBLE : View.GONE);
         removeToggle.setText(removeMode ? getString(R.string.remove_back)
                 : getResources().getQuantityString(R.plurals.remove_apps, here, here));
     }
@@ -519,11 +552,6 @@ public final class UpdatesActivity extends Activity {
         rows.removeAllViews();
         List<Catalog.Removal> here = removalsHere();
         if (here.isEmpty()) removeMode = false;
-        showRemoveToggle(here.size());
-        if (removeMode) {
-            rebuildRemovals(here);
-            return;
-        }
         List<Item> updates = new ArrayList<>();
         List<Item> fresh = new ArrayList<>();
         int current = 0;
@@ -535,24 +563,42 @@ public final class UpdatesActivity extends Activity {
                 default: current++;
             }
         }
+        if (fresh.isEmpty()) newMode = false;
+        showRemoveToggle(here.size());
+        showNewToggle(fresh.size());
+        if (removeMode) {
+            rebuildRemovals(here);
+            return;
+        }
+        if (newMode) {
+            updateAll.setVisibility(View.GONE);
+            section(R.string.section_new, fresh);
+            status.setText(R.string.new_help);
+            status.setVisibility(View.VISIBLE);
+            rows.getChildAt(1).requestFocus();
+            return;
+        }
+        // Updates always has its heading, so an empty list reads as up to date rather than as nothing loaded.
         section(R.string.section_updates, updates);
-        section(R.string.section_new, fresh);
+        if (updates.isEmpty()) {
+            TextView none = (TextView) LayoutInflater.from(this).inflate(R.layout.empty, rows, false);
+            none.setText(R.string.all_current);
+            rows.addView(none);
+        }
         updateAll.setVisibility(updates.isEmpty() ? View.GONE : View.VISIBLE);
         StringBuilder line = new StringBuilder();
-        if (updates.isEmpty() && fresh.isEmpty()) line.append(getString(R.string.all_current));
-        else if (current > 0) line.append(getResources().getQuantityString(R.plurals.up_to_date, current, current));
+        if (current > 0) line.append(getResources().getQuantityString(R.plurals.up_to_date, current, current));
         if (badLines > 0) {
             if (line.length() > 0) line.append("  ·  ");
             line.append(getResources().getQuantityString(R.plurals.bad_lines, badLines, badLines));
         }
         status.setText(line);
         status.setVisibility(line.length() == 0 ? View.GONE : View.VISIBLE);
-        View first = !updates.isEmpty() ? updateAll : rows.getChildCount() > 1 ? rows.getChildAt(1) : findViewById(R.id.close);
+        View first = !updates.isEmpty() ? updateAll : fresh.isEmpty() ? findViewById(R.id.close) : newToggle;
         first.requestFocus();
     }
 
     private void section(int title, List<Item> list) {
-        if (list.isEmpty()) return;
         TextView heading = (TextView) LayoutInflater.from(this).inflate(R.layout.section, rows, false);
         heading.setText(title);
         rows.addView(heading);
@@ -573,7 +619,15 @@ public final class UpdatesActivity extends Activity {
         ((TextView) row.findViewById(R.id.name)).setText(entry.name);
         TextView detail = row.findViewById(R.id.detail);
         String version = have ? getString(R.string.version_change, installedName(entry.pkg), versionOf(entry)) : versionOf(entry);
-        detail.setText(have && entry.uninstallFirst ? getString(R.string.erases_data, version) : version);
+        String about = abouts.get(entry.pkg);
+        if (!have && about != null && !about.isEmpty()) {
+            // Two lines, so a sentence about what the app is for fits on a TV.
+            detail.setSingleLine(false);
+            detail.setMaxLines(2);
+            detail.setText(getString(R.string.new_detail, version, about));
+        } else {
+            detail.setText(have && entry.uninstallFirst ? getString(R.string.erases_data, version) : version);
+        }
         item.action = row.findViewById(R.id.action);
         item.action.setText(have ? R.string.action_update : R.string.action_install);
         row.setOnClickListener(v -> {
@@ -591,9 +645,14 @@ public final class UpdatesActivity extends Activity {
         return entry.versionName.isEmpty() ? String.valueOf(entry.versionCode) : entry.versionName;
     }
 
+    /** An app's row may not be on screen (a new app while the main list shows, or the launcher during a switch). */
+    private static void label(Item item, int text) {
+        if (item.action != null) item.action.setText(text);
+    }
+
     private void enqueue(Item item) {
         queue.add(item);
-        item.action.setText(R.string.action_waiting);
+        label(item, R.string.action_waiting);
     }
 
     /** Updates that can go silently first, so the ones Android asks about come when they are all that is left. */
@@ -645,7 +704,7 @@ public final class UpdatesActivity extends Activity {
             failed(item, R.string.failed_protected);
             return;
         }
-        item.action.setText(R.string.action_downloading);
+        label(item, R.string.action_downloading);
         new Thread(() -> fetchAndCheck(item), "updates-download").start();
     }
 
@@ -778,7 +837,7 @@ public final class UpdatesActivity extends Activity {
 
     private void uninstall(Item item) {
         uninstalling = true;
-        item.action.setText(R.string.action_removing);
+        label(item, R.string.action_removing);
         getPackageManager().getPackageInstaller().uninstall(item.entry.pkg, answer().getIntentSender());
     }
 
@@ -793,7 +852,7 @@ public final class UpdatesActivity extends Activity {
     }
 
     private void install(Item item) {
-        item.action.setText(R.string.action_installing);
+        label(item, R.string.action_installing);
         File file = download;
         List<String> apks = downloadApks;
         new Thread(() -> {

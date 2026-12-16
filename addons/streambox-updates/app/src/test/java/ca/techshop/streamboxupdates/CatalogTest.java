@@ -101,4 +101,17 @@ public class CatalogTest {
             assertTrue(bad, c.removals.isEmpty());
         }
     }
+
+    @Test public void anAboutLineDescribesItsApp() {
+        Catalog c = Catalog.parse("#about | a.b | Live TV | from your provider\nA | a.b | 1 | 1 | 0 | a.apk\n# about|c.d|Other\nC | c.d | 1 | 1 | 0 | c.apk", FILE);
+        assertEquals("Live TV | from your provider", c.about(c.entries.get(0)));
+        assertEquals("Other", c.about(c.entries.get(1)));
+        assertEquals(0, c.badLines);
+    }
+
+    @Test public void anAppWithoutAnAboutLineHasNoDescription() {
+        Catalog c = Catalog.parse("# about this file | not a line\n#about | a.b |  \n#about | not a package | x\nA | a.b | 1 | 1 | 0 | a.apk", FILE);
+        assertEquals("", c.about(c.entries.get(0)));
+        assertEquals(0, c.badLines);
+    }
 }

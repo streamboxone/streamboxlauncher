@@ -1,7 +1,9 @@
 package ca.techshop.streamboxupdates;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 
 /**
@@ -14,6 +16,11 @@ import java.util.Locale;
  * An app that no longer works, offered for removal, is a line that starts with the word remove:
  *
  *   remove | name | package | note (may be left out)
+ *
+ * A description for an app, shown under its name in New apps, is a line that starts with #about. Updaters before 1.6
+ * read it as a comment, so it costs them nothing:
+ *
+ *   #about | package | description
  */
 final class Catalog {
     static final class Entry {
@@ -52,6 +59,8 @@ final class Catalog {
 
     final List<Entry> entries = new ArrayList<>();
     final List<Removal> removals = new ArrayList<>();
+    /** Descriptions by package, from the #about lines. */
+    private final Map<String, String> abouts = new HashMap<>();
     /** Lines that were not comments and could not be read: shown, so a typo in the file doesn't just lose an app. */
     int badLines;
 
@@ -59,7 +68,11 @@ final class Catalog {
         Catalog catalog = new Catalog();
         for (String raw : text.split("\r?\n")) {
             String line = raw.trim();
-            if (line.isEmpty() || line.startsWith("#")) continue;
+            if (line.startsWith("#")) {
+                catalog.about(line.substring(1));
+                continue;
+            }
+            if (line.isEmpty()) continue;
             if (line.split("\\|", 2)[0].trim().equalsIgnoreCase("remove")) {
                 Removal removal = removal(line);
                 if (removal == null) catalog.badLines++;
@@ -71,6 +84,21 @@ final class Catalog {
             else catalog.entries.add(entry);
         }
         return catalog;
+    }
+
+    /** A comment that is an #about line names a description; any other comment is skipped, as before. */
+    private void about(String comment) {
+        String[] f = comment.split("\\|", 3);
+        if (f.length != 3 || !f[0].trim().equalsIgnoreCase("about")) return;
+        String pkg = f[1].trim();
+        String text = f[2].trim();
+        if (validPackage(pkg) && !text.isEmpty()) abouts.put(pkg, text);
+    }
+
+    /** The description the file gives this app, or "" when it gives none. */
+    String about(Entry entry) {
+        String text = abouts.get(entry.pkg);
+        return text == null ? "" : text;
     }
 
     private static Entry entry(String line, String fileUrl) {
