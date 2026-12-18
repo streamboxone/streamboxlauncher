@@ -1,5 +1,5 @@
-# Sets up a new box from a PC: the StreamBox launcher, StreamBox Updates, StreamBox TV, StreamBox Support, Home, the
-# launcher's two remote-button helpers and Support's remote control.
+# Sets up a new box from a PC: the StreamBox launcher, StreamBox Updates, StreamBox Storage, StreamBox TV, StreamBox
+# Support, Home, the launcher's two remote-button helpers, Support's remote control and Storage's permissions.
 # It is safe to run again. It stops, and says why, rather than risk the box's Wi-Fi or Home screen.
 #
 #   install.bat <box ip[:port]>                 install and set up
@@ -20,6 +20,7 @@ $ErrorActionPreference = 'Continue'
 
 $launcher = 'com.gathin.tvhome'
 $updates = 'ca.techshop.streamboxupdates'
+$storage = 'ca.techshop.streamboxstorage'
 $tvApp = 'com.orbit.tv'
 $support = 'com.streambox.support'
 $wizard = 'com.google.android.tungsten.setupwraith'
@@ -121,7 +122,7 @@ foreach ($app in @(@('StreamBox launcher', 'launcher.apk'), @('StreamBox Updates
     Write-Host "$($app[0]): installed"
 }
 # The other StreamBox apps. A failure here is reported and the setup carries on: Home doesn't depend on them.
-foreach ($app in @(@('StreamBox TV', 'streambox-tv.apk', $tvApp), @('StreamBox Support', 'support.apk', $support))) {
+foreach ($app in @(@('StreamBox Storage', 'storage.apk', $storage), @('StreamBox TV', 'streambox-tv.apk', $tvApp), @('StreamBox Support', 'support.apk', $support))) {
     $apk = Join-Path $here "apps\$($app[1])"
     if (-not (Test-Path $apk)) { Write-Host "WARNING: apps\$($app[1]) is not in this package, so $($app[0]) was not installed." -ForegroundColor Yellow; continue }
     $result = Adb install -r $apk
@@ -134,6 +135,23 @@ foreach ($app in @(@('StreamBox TV', 'streambox-tv.apk', $tvApp), @('StreamBox S
 # The TV's own page for this opens on the wrong app, so it is set here.
 [void](Box appops set $updates REQUEST_INSTALL_PACKAGES allow)
 Write-Host 'StreamBox Updates: allowed to install apps'
+# StreamBox Storage needs Usage access for the size of each app, and All files access to find and delete leftover
+# installers. Before Android 11 the second one is the ordinary storage permission.
+if (Listed $storage @()) {
+    [void](Box appops set $storage GET_USAGE_STATS allow)
+    if ((Box appops get $storage GET_USAGE_STATS) -match 'GET_USAGE_STATS: allow') { Write-Host 'StreamBox Storage: Usage access on' }
+    else { Write-Host 'WARNING: StreamBox Storage did not get Usage access. It asks for it when opened.' -ForegroundColor Yellow }
+    if ($sdk -ge 30) {
+        [void](Box appops set $storage MANAGE_EXTERNAL_STORAGE allow)
+        $files = (Box appops get $storage MANAGE_EXTERNAL_STORAGE) -match 'MANAGE_EXTERNAL_STORAGE: allow'
+    } else {
+        [void](Box pm grant $storage android.permission.READ_EXTERNAL_STORAGE)
+        [void](Box pm grant $storage android.permission.WRITE_EXTERNAL_STORAGE)
+        $files = (Box dumpsys package $storage) -match 'WRITE_EXTERNAL_STORAGE: granted=true'
+    }
+    if ($files) { Write-Host 'StreamBox Storage: file access on' }
+    else { Write-Host 'WARNING: StreamBox Storage did not get file access. It asks for it when opened.' -ForegroundColor Yellow }
+}
 
 Step 'Blocking TiviMate recordings'
 # A file where TiviMate wants its Recordings folder, so recordings can't fill the box. The file is what blocks it:

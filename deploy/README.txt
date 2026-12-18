@@ -33,10 +33,11 @@ platform-tools into this folder: https://developer.android.com/tools/releases/pl
 
    Only CLOSED counts. UNKNOWN means the box didn't answer, so check that it's awake and try again.
 
-The install also puts StreamBox TV and StreamBox Support on the box, and turns on three accessibility services:
+The install also puts StreamBox Storage, StreamBox TV and StreamBox Support on the box, and turns on three accessibility services:
 Home (remote buttons) and Home button from the launcher, and StreamBox Support's remote control, which stays idle
-until a support session starts. They show under Settings > Accessibility and can be turned off there. If StreamBox TV
-or StreamBox Support is already on the box signed with another key (an old test build), it says so and carries on:
+until a support session starts. They show under Settings > Accessibility and can be turned off there. StreamBox Storage
+gets Usage access, for the size of each app, and All files access, to find and delete leftover installers. If one of
+these three apps is already on the box signed with another key (an old test build), it says so and carries on:
 uninstall that app and run this again.
 
 Other apps come from the Update pill on Home, which reads https://streambox.online/updates.txt.

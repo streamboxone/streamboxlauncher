@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Build the launcher, StreamBox Updates, StreamBox TV and StreamBox Support, check their signature, and zip them with
-the installer for new boxes.
+"""Build the launcher, StreamBox Updates, StreamBox Storage, StreamBox TV and StreamBox Support, check their signature,
+and zip them with the installer for new boxes.
 
 Usage: python deploy/build-package.py
 
@@ -11,6 +11,7 @@ Streambox-Support), at whatever is checked out there.
 """
 import datetime
 import glob
+import json
 import os
 import pathlib
 import re
@@ -29,6 +30,7 @@ SUPPORT_APP = ROOT.parent / "Streambox-Support" / "android"
 APKS = {
     "launcher.apk": ROOT / "launcher/app/build/outputs/apk/release/app-release.apk",
     "updates.apk": ROOT / "addons/streambox-updates/app/build/outputs/apk/release/app-release.apk",
+    "storage.apk": ROOT / "addons/streambox-storage/app/build/outputs/apk/release/app-release.apk",
     "streambox-tv.apk": TV_APP / "app/build/outputs/apk/release/app-release.apk",
     "support.apk": SUPPORT_APP / "app/build/outputs/apk/release/app-release.apk",
 }
@@ -58,7 +60,8 @@ def main():
     env = {**os.environ, "JAVA_HOME": str(JAVA), "ANDROID_HOME": str(SDK)}
     gradle = [str(ROOT / "launcher/gradlew.bat"), "--no-daemon", "testReleaseUnitTest", "lintRelease", "assembleRelease"]
     subprocess.run(gradle, cwd=ROOT / "launcher", env=env, check=True)
-    subprocess.run(gradle + ["-p", str(ROOT / "addons/streambox-updates")], cwd=ROOT / "launcher", env=env, check=True)
+    for addon in ("streambox-updates", "streambox-storage"):
+        subprocess.run(gradle + ["-p", str(ROOT / "addons" / addon)], cwd=ROOT / "launcher", env=env, check=True)
     for project in (TV_APP, SUPPORT_APP):
         if not (project / "gradlew.bat").is_file():
             sys.exit("no project at %s" % project)
@@ -68,6 +71,8 @@ def main():
     for name, apk in APKS.items():
         if fingerprint_of_apk(apk) != want:
             sys.exit("%s is not signed with the release key" % name)
+        built = json.loads((apk.parent / "output-metadata.json").read_text())
+        print("%-17s %s %s" % (name, built["applicationId"], built["elements"][0]["versionName"]))
 
     version = re.search(r"versionName '([^']+)'", (ROOT / "launcher/app/build.gradle").read_text()).group(1)
     out_dir = ROOT / "work/deploy"
