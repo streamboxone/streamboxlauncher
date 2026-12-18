@@ -5,6 +5,7 @@
     <string name="updates_url" translatable="false">https://streambox.online/updates.txt</string>
     <string name="title">Updates</string>
     <string name="storage">%1$s free of %2$s</string>
+    <string name="storage_installing">Installing %1$s. It opens when it is ready.</string>
     <string name="checking">Checking for updates…</string>
     <string name="load_failed">Could not load %1$s</string>
     <string name="all_current">All installed apps are up to date.</string>

@@ -1,7 +1,7 @@
 # StreamBox Updates
 
 Reads a text file from the web, shows which apps on the box are out of date and which new ones are on offer, and
-installs them. The launcher's Update pill opens it. It also shows the used and free storage; select that to open the Storage page in Settings.
+installs them. The launcher's Update pill opens it. It also shows the used and free storage; select that to open [StreamBox Storage](../streambox-storage/).
 
 It is its own app so it can update the launcher, and so Home never carries the install permissions.
 
@@ -34,6 +34,10 @@ The list shows **Updates**: apps on this box with a newer version in the file. W
 installed apps are up to date. Apps in the file that aren't on the box sit behind a **New apps** pill at the bottom;
 it switches the list to them, and **Back to updates** (or Back) returns. Updaters before 1.6 list new apps under the
 updates instead.
+
+Selecting the storage block at the top opens StreamBox Storage (`ca.techshop.streamboxstorage`). If it isn't on the box,
+it is installed from its line in the file, after Android's own confirmation, and then opens. While the file doesn't list
+it, or couldn't be loaded, Android's Storage page opens instead. Updaters before 1.7 always open Android's page.
 
 ## Describing new apps
 

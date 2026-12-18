@@ -119,6 +119,9 @@ public final class UpdatesActivity extends Activity {
         setContentView(R.layout.activity_updates);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         rows = findViewById(R.id.rows);
+        // With no rows in it, the scroll area would take the focus and nothing would be highlighted. Set here because
+        // ScrollView makes itself focusable after reading the layout.
+        ((View) rows.getParent()).setFocusable(false);
         status = findViewById(R.id.status);
         updateAll = findViewById(R.id.updateAll);
         updateAll.setOnClickListener(v -> updateEverything());
@@ -170,6 +173,7 @@ public final class UpdatesActivity extends Activity {
             return;
         }
         queue.clear();
+        openingStorage = false;
         status.setText(R.string.finishing);
     }
 
@@ -181,9 +185,41 @@ public final class UpdatesActivity extends Activity {
         ((ProgressBar) findViewById(R.id.storageBar)).setProgress(total == 0 ? 0 : (int) ((total - free) * 100 / total));
     }
 
-    /** Not during an install: it may still need to put Android's prompt on screen. */
+    static final String STORAGE = "ca.techshop.streamboxstorage";
+    /** StreamBox Storage is being installed because the storage block was selected: it opens when the queue empties. */
+    private boolean openingStorage;
+
+    /**
+     * Opens StreamBox Storage, installing it from the file first when it isn't on this box. Android's own Storage page
+     * opens instead while the file hasn't loaded or doesn't list it. Not during an install or an uninstall: either may
+     * still need to put Android's prompt on screen.
+     */
     private void openStorage() {
-        if (working != null) return;
+        if (working != null || removingApp != null || removingOld != null) return;
+        if (launchStorage()) return;
+        for (Item item : items) {
+            if (!item.entry.pkg.equals(STORAGE) || installedVersion(STORAGE) >= 0) continue;
+            openingStorage = true;
+            say(getString(R.string.storage_installing, item.entry.name));
+            enqueue(item);
+            next();
+            return;
+        }
+        openStorageSettings();
+    }
+
+    private boolean launchStorage() {
+        Intent open = getPackageManager().getLeanbackLaunchIntentForPackage(STORAGE);
+        if (open == null) return false;
+        try {
+            startActivity(open);
+            return true;
+        } catch (ActivityNotFoundException | SecurityException e) {
+            return false;
+        }
+    }
+
+    private void openStorageSettings() {
         try {
             startActivity(new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
         } catch (ActivityNotFoundException e) {
@@ -682,6 +718,11 @@ public final class UpdatesActivity extends Activity {
                 status.setVisibility(status.getText().length() == 0 ? View.GONE : View.VISIBLE);
             }
             if (switching) switchInstalled();
+            // If it didn't install, the reason is on screen instead.
+            if (openingStorage) {
+                openingStorage = false;
+                launchStorage();
+            }
             return;
         }
         if (!getPackageManager().canRequestPackageInstalls()) {

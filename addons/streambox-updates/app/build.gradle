@@ -3,7 +3,7 @@ android {
     namespace 'ca.techshop.streamboxupdates'
     compileSdk 34
     buildFeatures { aidl false }
-    defaultConfig { applicationId 'ca.techshop.streamboxupdates'; minSdk 26; targetSdk 34; versionCode 7; versionName '1.6' }
+    defaultConfig { applicationId 'ca.techshop.streamboxupdates'; minSdk 26; targetSdk 34; versionCode 8; versionName '1.7' }
     // The StreamBox release key, kept outside the repo. Updates only install over the same key, so every box needs this one.
     def releaseKey = new File(System.getProperty('user.home'), '.streambox/signing.properties')
     signingConfigs {
