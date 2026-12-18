@@ -185,6 +185,7 @@ if ($PSBoundParameters.ContainsKey('RemoveProfile')) {
             else { Write-Host "Main profile: all $($main.Count) apps still there" }
         } else { Write-Host "Profile ${RemoveProfile}: STILL THERE ($answer)" -ForegroundColor Yellow; $failed = $true }
         Show-Freed $before
+        if ($gone) { Write-Host 'Android goes on deleting for a while after this. Run the script again in a minute, with only the address, to see the space it freed.' }
     }
 }
 
