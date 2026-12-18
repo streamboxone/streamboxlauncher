@@ -23,6 +23,9 @@ args = sys.argv[1:]
 if args[0] == "connect": print("connected"); sys.exit()
 args = args[2:]
 if args == ["get-state"]: print(state.get("state", "device")); sys.exit()
+# Like the real one, shell swallows what was typed unless it is told not to read it.
+if args[1] == "-n": del args[1]
+else: sys.stdin.read()
 cmd = " ".join(args[1:])
 users = state["users"]
 def info(i): return "UserInfo{%s:%s:1010}" % (i, users[i]["name"])

@@ -42,7 +42,8 @@ if (-not $adb) {
 
 $dev = if ($Address -match ':') { $Address } else { "${Address}:5555" }
 function Adb { (& $adb -s $dev @args 2>&1 | ForEach-Object { "$_" }) -join "`n" }
-function Box { (Adb shell @args).Trim() }
+# -n: without it adb shell reads the keyboard, and swallows the answer typed to a question below.
+function Box { (Adb shell -n @args).Trim() }
 
 function Free-MB {
     $last = @((Box df -k /data) -split "`n")[-1].Trim() -split '\s+'
