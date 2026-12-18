@@ -54,3 +54,23 @@ share the package only with people who should have those settings.
 
 If Aerial Views is installed, it becomes the screensaver. If it isn't, the screensaver is left alone: install it,
 then run the script again.
+
+Freeing space on a box
+----------------------
+
+With debugging on, as in steps 2 and 3:
+
+       clean-storage.bat <box ip>:<port>
+
+That only looks: free space, the profiles on the box, and which apps are in each. An old profile called new_user, left
+over from first setup, can hold several hundred MB. StreamBox Storage on the box shows the size of each app and
+uninstalls them; this does what an app can't:
+
+       clean-storage.bat <box ip>:<port> -RemoveProfile 10      remove old profile 10 with its apps and data
+       clean-storage.bat <box ip>:<port> -ClearSpeech           erase downloaded Text-to-Speech voices
+       clean-storage.bat <box ip>:<port> -ClearGuide            erase the TV guide
+       clean-storage.bat <box ip>:<port> -ClearPlayServices     erase Google Play Services' data; read its warning
+
+Each shows what will be lost and goes ahead only when you type the words it asks for. None can be undone. It never
+removes the main profile, one that is running, or one that holds the only copy of a StreamBox app. A profile with its
+own name may be a child's: ask before removing it. Close debugging afterwards, as in step 6.

@@ -77,7 +77,7 @@ def main():
         for name, apk in APKS.items():
             z.write(apk, "StreamBox-Deploy/apps/" + name)
         z.write(EDGE_SETTINGS, "StreamBox-Deploy/files/" + EDGE_SETTINGS.name)
-        for name in ("install.ps1", "install.bat", "debloat-onn-4k-pro.txt", "README.txt"):
+        for name in ("install.ps1", "install.bat", "clean-storage.ps1", "clean-storage.bat", "debloat-onn-4k-pro.txt", "README.txt"):
             z.write(ROOT / "deploy" / name, "StreamBox-Deploy/" + name)
     print("Package:", target, "(%d KB)" % (target.stat().st_size // 1024))
     # Ready to run from here too, for a box on this bench.
