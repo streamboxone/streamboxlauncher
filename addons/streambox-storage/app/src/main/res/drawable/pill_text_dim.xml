@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- selected: a ListView marks the row under the remote as selected, not focused. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="#B3111111" />
+    <item android:state_selected="true" android:color="#B3111111" />
+    <item android:color="#8CFFFFFF" />
+</selector>

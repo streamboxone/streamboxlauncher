@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">StreamBox Storage</string>
+    <string name="storage">%1$s free of %2$s</string>
+    <string name="tab_apps">Apps</string>
+    <string name="tab_installers">Leftover installers</string>
+    <string name="tab_clear">Clear data</string>
+    <string name="close">Close</string>
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="open_settings">Open settings</string>
+    <string name="protected_word">Protected</string>
+
+    <string name="measuring">Measuring…</string>
+    <string name="looking">Looking for installer files…</string>
+    <string name="apps_hint">Largest first. Select an app to see it or uninstall it.</string>
+    <string name="apps_partial">Sizes are incomplete until Usage access is on.</string>
+    <string name="app_parts">App %1$s · Data %2$s · Cache %3$s</string>
+    <string name="app_part_only">App file only. Data is not counted</string>
+    <string name="at_least">%1$s+</string>
+    <string name="app_sizes">App: %1$s\nData: %2$s\nCache: %3$s</string>
+    <string name="app_info">App info</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="uninstall_note">Uninstalling also erases the app\'s settings and sign-ins. Android asks once more first.</string>
+    <string name="elsewhere_note">An old profile on this box has this app too. Uninstalling frees its data here, but the app file (%1$s) stays until a technician removes that profile.</string>
+    <string name="uninstalling">Uninstalling %1$s…</string>
+    <string name="uninstalled">%1$s was uninstalled.</string>
+    <string name="uninstalled_here">%1$s was uninstalled here. An old profile still has it, so its app file still takes up space.</string>
+    <string name="not_uninstalled">%1$s was not uninstalled.</string>
+    <string name="refused">%1$s is protected, so nothing was changed.</string>
+
+    <string name="guard_self">Protected: this app</string>
+    <string name="guard_streambox">Protected: StreamBox app</string>
+    <string name="guard_support">Protected: remote support</string>
+    <string name="guard_home">Protected: this box\'s Home screen</string>
+    <string name="guard_system">Part of Android: can\'t be uninstalled</string>
+
+    <string name="usage_title">Turn on Usage access</string>
+    <string name="usage_row">Needed to see how much space each app uses</string>
+    <string name="usage_text">Android only shows app sizes to apps with Usage access. On the next screen, find StreamBox Storage in the list and turn it on, then press Back.</string>
+    <string name="files_title">Turn on All files access</string>
+    <string name="files_row">Needed to find and delete leftover installer files</string>
+    <string name="files_text">Installer files are often in folders this app can\'t see until you allow it. On the next screen, find StreamBox Storage in the list and turn it on, then press Back.</string>
+    <string name="no_page_title">This box has no page for that</string>
+    <string name="no_page_text">Turn it on from a computer with ADB instead:\n\n%1$s</string>
+
+    <string name="installers_none">No leftover installer files were found.</string>
+    <string name="installers_need_access">Installer files can\'t be searched yet.</string>
+    <plurals name="installers_found">
+        <item quantity="one">%1$d installer file, %2$s. Installed apps don\'t need theirs.</item>
+        <item quantity="other">%1$d installer files, %2$s in all. Installed apps don\'t need theirs.</item>
+    </plurals>
+    <string name="file_detail">%1$s · %2$s</string>
+    <string name="file_same">%1$s %2$s: installed, same version</string>
+    <string name="file_newer">%1$s %2$s: installed, this file is newer</string>
+    <string name="file_older">%1$s %2$s: installed, this file is older</string>
+    <string name="file_absent">%1$s %2$s: not installed</string>
+    <string name="file_copy">%1$s (another copy)</string>
+    <string name="file_bundle">App bundle</string>
+    <string name="file_partial">Unfinished download</string>
+    <string name="file_bad">Incomplete or damaged</string>
+    <string name="delete_title">Delete this file?</string>
+    <string name="delete_text">%1$s\n%2$s, %3$s\n%4$s\n\nIn %5$s\n\nThis can\'t be undone. It doesn\'t uninstall any app.</string>
+    <string name="delete">Delete</string>
+    <string name="deleted">Deleted %1$s, %2$s freed.</string>
+    <string name="delete_gone">That file was already gone.</string>
+    <string name="delete_changed">That file has changed since it was listed, so it was not deleted. Check it and try again.</string>
+    <string name="delete_failed">Android didn\'t allow that file to be deleted.</string>
+
+    <string name="clear_hint">Android only lets you clear these from its own page. Select one for the steps.</string>
+    <string name="clear_steps">On the next screen, press Down until you reach Clear data, select it and confirm. Don\'t select Force stop, Uninstall updates or Disable, which come first. Press Back to return.</string>
+    <string name="continue_word">Continue</string>
+    <string name="speech_name">Text-to-Speech</string>
+    <string name="speech_row">Downloaded voices</string>
+    <string name="speech_text">Erases downloaded voices. Spoken answers and the screen reader may be silent or sound different until Android downloads a voice again.</string>
+    <string name="guide_name">TV guide</string>
+    <string name="guide_row">Channel and program listings</string>
+    <string name="guide_text">Erases the TV guide, and the channels and Watch next items that apps added to the Home screen. Apps add theirs back as you open them. Channels from a tuner may need a new scan.</string>
+    <string name="play_name">Google Play Services</string>
+    <string name="play_row">Can affect sign-ins and casting. Read the warning first</string>
+    <string name="play_title">Warning: Google Play Services</string>
+    <string name="play_text">Only do this if the box is badly short of space. Apps may ask you to sign in again, and casting, the Play Store and other Google features may stop working until the box restarts and sets itself up again.\n\nHave the Google account password ready. Some of the space will fill up again.</string>
+    <string name="play_continue">I understand</string>
+    <string name="profile_name">Old profile on this box</string>
+    <string name="profile_row">Can use several hundred MB. Needs a technician</string>
+    <string name="profile_text">This box has a second user profile. If nobody uses it, its apps and data are taking up space, but Android doesn\'t let an app remove it. A technician can check it and remove it from a computer.</string>
+</resources>
